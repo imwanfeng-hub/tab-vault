@@ -6,10 +6,10 @@ import type {
   VaultSettings,
 } from '../types/vault';
 
-const VAULT_KEY = 'tabvault_data_v1';
-const SNAPSHOTS_KEY = 'tabvault_snapshots_v1';
-const SETTINGS_KEY = 'tabvault_settings_v1';
-const LICENSE_KEY = 'tabvault_license_v1';
+export const VAULT_KEY = 'tabvault_data_v1';
+export const SNAPSHOTS_KEY = 'tabvault_snapshots_v1';
+export const SETTINGS_KEY = 'tabvault_settings_v1';
+export const LICENSE_KEY = 'tabvault_license_v1';
 
 export const FREE_MAX_SPACES = 3;
 export const FREE_MAX_VISIBLE_SNAPSHOTS = 2;
@@ -26,7 +26,9 @@ export const DEFAULT_SETTINGS: VaultSettings = {
 export const DEFAULT_LICENSE_STATE: LicenseState = {
   isPro: false,
   licenseKey: null,
+  instanceId: null,
   activatedAt: null,
+  lastValidatedAt: null,
   planName: 'Free',
   provider: 'none',
 };
@@ -155,9 +157,12 @@ export async function saveSettings(settings: VaultSettings): Promise<void> {
 }
 
 export async function loadLicenseState(): Promise<LicenseState> {
-  const stored = await readKey<LicenseState>(LICENSE_KEY);
+  const stored = await readKey<Partial<LicenseState>>(LICENSE_KEY);
   if (stored && typeof stored.isPro === 'boolean') {
-    return stored;
+    return {
+      ...DEFAULT_LICENSE_STATE,
+      ...stored,
+    };
   }
   return DEFAULT_LICENSE_STATE;
 }
@@ -178,11 +183,21 @@ export function getDomain(url: string): string {
   }
 }
 
-export function getFaviconFallback(url: string, favIconUrl?: string): string {
-  if (favIconUrl && (favIconUrl.startsWith('http') || favIconUrl.startsWith('data:'))) {
-    return favIconUrl;
+/**
+ * Strictly local-first favicon resolver.
+ * Never sends saved user domains to third-party favicon lookup services (e.g. google.com/s2/favicons).
+ * Only uses a tab's already-captured favIconUrl (http/https/data:image) or falls back to
+ * an in-component letter badge when absent.
+ */
+export function getFaviconFallback(_url: string, favIconUrl?: string): string {
+  const clean = (favIconUrl || '').trim();
+  if (!clean) return '';
+  if (
+    clean.startsWith('https://') ||
+    clean.startsWith('http://') ||
+    clean.startsWith('data:image/')
+  ) {
+    return clean;
   }
-  const domain = getDomain(url);
-  if (!domain || domain.includes(' ')) return '';
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  return '';
 }

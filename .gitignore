@@ -2,6 +2,10 @@ node_modules
 dist
 .env
 .env.local
+.env.production
+.env.*.local
+.dev.vars
+.wrangler
 *.log
 .DS_Store
 Thumbs.db

@@ -1,0 +1,11 @@
+name = "tab-vault-license-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Set to "test" while testing with Creem Test Mode API Key (test-api.creem.io).
+# Switch to "live" for real production payments (api.creem.io).
+CREEM_MODE = "live"
+
+# Enforce product matching so only TabVault Pro keys can activate this extension.
+CREEM_PRODUCT_ID = "prod_2bxIf5ES1UoIIHBcfGbQll"

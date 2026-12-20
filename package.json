@@ -8,8 +8,9 @@
     "dev": "vite",
     "icons": "node scripts/generate-icons.mjs",
     "store-assets": "node scripts/generate-store-assets.mjs",
+    "test": "node scripts/run-tests.mjs",
     "build": "node scripts/generate-icons.mjs && tsc && vite build",
-    "package": "npm run build && node scripts/generate-store-assets.mjs && node scripts/package-extension.mjs",
+    "package": "npm run test && npm run build && node scripts/generate-store-assets.mjs && node scripts/package-extension.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

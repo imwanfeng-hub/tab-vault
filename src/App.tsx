@@ -30,6 +30,7 @@ import { SnapshotsModal } from './components/SnapshotsModal';
 import { Toast, type ToastMessage } from './components/Toast';
 import {
   closeLiveTabs,
+  closeTabsSafely,
   findDuplicateLiveTabs,
   focusLiveTab,
   normalizeUrlForDedupe,
@@ -37,6 +38,7 @@ import {
   openSidePanelView,
   openTabCollection,
   openWorkbenchDashboard,
+  queryAllOpenTabs,
   queryCurrentWindowTabs,
   resetMockLiveTabsIfEmpty,
   triggerManualSnapshot,
@@ -48,6 +50,7 @@ import {
   exportVaultToOneTabText,
 } from './lib/exporter';
 import { parseAndMergeImport } from './lib/importer';
+import { revalidateProLicense } from './lib/license';
 import {
   createId,
   DEFAULT_LICENSE_STATE,
@@ -56,6 +59,7 @@ import {
   getDomain,
   getFaviconFallback,
   isExtensionEnv,
+  LICENSE_KEY,
   loadLicenseState,
   loadSettings,
   loadSnapshots,
@@ -63,6 +67,9 @@ import {
   saveSettings,
   saveSnapshots,
   saveVaultData,
+  SETTINGS_KEY,
+  SNAPSHOTS_KEY,
+  VAULT_KEY,
 } from './lib/storage';
 import type {
   LicenseState,
@@ -96,6 +103,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>(detectInitialMode);
   const [vault, setVault] = useState<VaultData>({ spaces: [], collections: [] });
   const [liveTabs, setLiveTabs] = useState<LiveTab[]>([]);
+  const [allOpenTabs, setAllOpenTabs] = useState<LiveTab[]>([]);
   const [snapshots, setSnapshots] = useState<SessionSnapshot[]>([]);
   const [settings, setSettings] = useState<VaultSettings>(DEFAULT_SETTINGS);
   const [license, setLicense] = useState<LicenseState>(DEFAULT_LICENSE_STATE);
@@ -134,20 +142,25 @@ export default function App() {
   );
 
   const refreshLiveTabs = useCallback(async () => {
-    const tabs = await queryCurrentWindowTabs();
-    setLiveTabs(tabs);
+    const [currTabs, allTabs] = await Promise.all([
+      queryCurrentWindowTabs(),
+      queryAllOpenTabs(),
+    ]);
+    setLiveTabs(currTabs);
+    setAllOpenTabs(allTabs);
   }, []);
 
-  // Initial load
+  // Initial load + URL deep-link modal + 7-day silent Creem license revalidation
   useEffect(() => {
     let active = true;
     (async () => {
-      const [v, s, st, lic, live] = await Promise.all([
+      const [v, s, st, lic, live, all] = await Promise.all([
         loadVaultData(),
         loadSnapshots(),
         loadSettings(),
         loadLicenseState(),
         queryCurrentWindowTabs(),
+        queryAllOpenTabs(),
       ]);
       if (!active) return;
       setVault(v);
@@ -155,26 +168,109 @@ export default function App() {
       setSettings(st);
       setLicense(lic);
       setLiveTabs(live);
+      setAllOpenTabs(all);
       setLoading(false);
+
+      // Handle deep-linked modal parameter (e.g. opened from Toolbar Popup -> Workbench)
+      const params = new URLSearchParams(window.location.search);
+      const modal = params.get('modal');
+      if (modal === 'import') setImportOpen(true);
+      if (modal === 'snapshots') setSnapshotsOpen(true);
+      if (modal === 'settings') setSettingsOpen(true);
+      if (modal === 'pro') setProOpen(true);
+      if (modal) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('modal');
+        window.history.replaceState({}, '', cleanUrl.toString());
+      }
+
+      // Silent 7-day background license revalidation (fail-open offline)
+      if (lic.isPro && lic.provider === 'creem') {
+        const reval = await revalidateProLicense(lic);
+        if (!active) return;
+        if (reval.changed) {
+          setLicense(reval.licenseState);
+          if (reval.revoked) {
+            showToast('Your Pro license is no longer active and has reverted to Free.', 'info');
+          }
+        }
+      }
     })();
     return () => {
       active = false;
     };
+  }, [showToast]);
+
+  // Real-time cross-view synchronization via chrome.storage.onChanged
+  // Keeps Popup, Side Panel, Workbench, and Background Service Worker always consistent
+  useEffect(() => {
+    if (!isExtensionEnv() || !chrome.storage?.onChanged) return;
+    const onStorageChange = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string
+    ) => {
+      if (areaName !== 'local') return;
+      if (changes[VAULT_KEY]?.newValue) {
+        const nextVault = changes[VAULT_KEY].newValue as VaultData;
+        if (Array.isArray(nextVault.spaces) && Array.isArray(nextVault.collections)) {
+          setVault(nextVault);
+        }
+      }
+      if (changes[SNAPSHOTS_KEY]?.newValue) {
+        const nextSnaps = changes[SNAPSHOTS_KEY].newValue as SessionSnapshot[];
+        if (Array.isArray(nextSnaps)) {
+          setSnapshots(nextSnaps);
+        }
+      }
+      if (changes[SETTINGS_KEY]?.newValue) {
+        setSettings({
+          ...DEFAULT_SETTINGS,
+          ...(changes[SETTINGS_KEY].newValue as Partial<VaultSettings>),
+        });
+      }
+      if (changes[LICENSE_KEY]?.newValue) {
+        setLicense({
+          ...DEFAULT_LICENSE_STATE,
+          ...(changes[LICENSE_KEY].newValue as Partial<LicenseState>),
+        });
+      }
+    };
+    chrome.storage.onChanged.addListener(onStorageChange);
+    return () => {
+      chrome.storage.onChanged.removeListener(onStorageChange);
+    };
   }, []);
 
-  // Listen for live tab changes inside real extension
+  // Listen for live tab changes inside real extension (filtered + debounced)
   useEffect(() => {
     if (!isExtensionEnv() || !chrome.tabs) return;
-    const handler = () => {
-      refreshLiveTabs();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        refreshLiveTabs();
+      }, 150);
     };
-    chrome.tabs.onCreated.addListener(handler);
-    chrome.tabs.onRemoved.addListener(handler);
-    chrome.tabs.onUpdated.addListener(handler);
+    const onUpdated = (_tabId: number, changeInfo: chrome.tabs.TabChangeInfo) => {
+      if (
+        changeInfo.status === 'complete' ||
+        changeInfo.url ||
+        changeInfo.title ||
+        changeInfo.pinned !== undefined
+      ) {
+        scheduleRefresh();
+      }
+    };
+    chrome.tabs.onCreated.addListener(scheduleRefresh);
+    chrome.tabs.onRemoved.addListener(scheduleRefresh);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.windows?.onFocusChanged?.addListener(scheduleRefresh);
     return () => {
-      chrome.tabs.onCreated.removeListener(handler);
-      chrome.tabs.onRemoved.removeListener(handler);
-      chrome.tabs.onUpdated.removeListener(handler);
+      if (timer) clearTimeout(timer);
+      chrome.tabs.onCreated.removeListener(scheduleRefresh);
+      chrome.tabs.onRemoved.removeListener(scheduleRefresh);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.windows?.onFocusChanged?.removeListener(scheduleRefresh);
     };
   }, [refreshLiveTabs]);
 
@@ -195,7 +291,10 @@ export default function App() {
     await saveVaultData(next);
   }, []);
 
-  const duplicateTabs = useMemo(() => findDuplicateLiveTabs(liveTabs), [liveTabs]);
+  const duplicateTabs = useMemo(
+    () => findDuplicateLiveTabs(allOpenTabs),
+    [allOpenTabs]
+  );
 
   const totalSavedTabs = useMemo(
     () => vault.collections.reduce((sum, c) => sum + c.tabs.length, 0),
@@ -276,11 +375,13 @@ export default function App() {
       });
 
       if (opts.closeTabs) {
-        // Ensure at least the workbench tab remains open in extension mode before closing others
-        if (isExtensionEnv() && viewMode === 'popup') {
-          await openWorkbenchDashboard();
-        }
-        await closeLiveTabs(targetTabs.map((t) => t.id));
+        // Delegate closing to the Service Worker so Popup dismissal never interrupts closing
+        // and the browser window is never closed accidentally.
+        const shouldEnsureDashboard = isExtensionEnv() && viewMode === 'popup';
+        await closeTabsSafely(
+          targetTabs.map((t) => t.id),
+          shouldEnsureDashboard
+        );
         await refreshLiveTabs();
       }
 
@@ -432,9 +533,15 @@ export default function App() {
       showToast('No open tabs to snapshot.', 'info');
       return;
     }
-    const next = [snap, ...snapshots.filter((s) => s.id !== snap.id)].slice(0, 20);
-    setSnapshots(next);
-    await saveSnapshots(next);
+    if (isExtensionEnv()) {
+      // Service Worker already persisted the snapshot to chrome.storage.local
+      const latest = await loadSnapshots();
+      setSnapshots(latest);
+    } else {
+      const next = [snap, ...snapshots.filter((s) => s.id !== snap.id)].slice(0, 20);
+      setSnapshots(next);
+      await saveSnapshots(next);
+    }
     showToast(`Captured snapshot with ${snap.tabCount} tabs.`);
   };
 
@@ -525,12 +632,20 @@ export default function App() {
           }}
           onOpenSidePanel={handleOpenSidePanel}
           onOpenImport={() => {
-            setViewMode('dashboard');
-            setImportOpen(true);
+            if (isExtensionEnv()) {
+              openWorkbenchDashboard('import');
+            } else {
+              setViewMode('dashboard');
+              setImportOpen(true);
+            }
           }}
           onOpenSnapshots={() => {
-            setViewMode('dashboard');
-            setSnapshotsOpen(true);
+            if (isExtensionEnv()) {
+              openWorkbenchDashboard('snapshots');
+            } else {
+              setViewMode('dashboard');
+              setSnapshotsOpen(true);
+            }
           }}
           onOpenPro={() => setProOpen(true)}
         />
@@ -841,8 +956,11 @@ export default function App() {
         </header>
 
         {/* Mobile / SidePanel Space Pills */}
-        {(isSidePanel || true) && (
-          <div className="flex items-center gap-1.5 overflow-x-auto border-b border-zinc-800/60 px-4 py-2 lg:hidden">
+        <div
+          className={`flex items-center gap-1.5 overflow-x-auto border-b border-zinc-800/60 px-4 py-2 ${
+            isSidePanel ? '' : 'lg:hidden'
+          }`}
+        >
             <button
               onClick={() => setActiveSpaceId('all')}
               className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
@@ -867,7 +985,6 @@ export default function App() {
               </button>
             ))}
           </div>
-        )}
 
         {/* Scrollable Workspace */}
         <main className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
@@ -1159,7 +1276,7 @@ export default function App() {
       {/* Modals */}
       <CommandPalette
         open={cmdOpen}
-        liveTabs={liveTabs}
+        liveTabs={allOpenTabs}
         collections={vault.collections}
         onClose={() => setCmdOpen(false)}
         onFocusLiveTab={async (tab) => {

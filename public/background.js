@@ -3,10 +3,12 @@
  * - Automatic crash-recovery snapshots every 15 minutes via chrome.alarms
  * - Live open-tab badge counter on the extension icon
  * - Keyboard shortcut handlers (Alt+Shift+T / Alt+Shift+S)
+ * - Atomic save-and-close tab helper so Popup dismissal never interrupts closing
  * - 100% local storage — zero network calls or telemetry
  */
 
 const SNAPSHOT_ALARM = 'tabvault-auto-snapshot';
+const VAULT_KEY = 'tabvault_data_v1';
 const SNAPSHOTS_KEY = 'tabvault_snapshots_v1';
 const SETTINGS_KEY = 'tabvault_settings_v1';
 const MAX_STORED_SNAPSHOTS = 20;
@@ -20,6 +22,33 @@ function isSaveableUrl(url) {
   );
 }
 
+function normalizeUrlForDedupe(url) {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    const href = parsed.toString();
+    return href.endsWith('/') ? href.slice(0, -1) : href;
+  } catch {
+    return (url || '').trim();
+  }
+}
+
+function getSafeFavicon(favIconUrl) {
+  const clean = (favIconUrl || '').trim();
+  if (
+    clean.startsWith('https://') ||
+    clean.startsWith('http://') ||
+    clean.startsWith('data:image/')
+  ) {
+    return clean;
+  }
+  return '';
+}
+
+function createId(prefix) {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
 async function getSettings() {
   try {
     const res = await chrome.storage.local.get(SETTINGS_KEY);
@@ -28,6 +57,7 @@ async function getSettings() {
       snapshotIntervalMin: 15,
       showBadgeCount: true,
       ignorePinnedOnSave: true,
+      dedupeOnSave: true,
       ...(res[SETTINGS_KEY] || {}),
     };
   } catch {
@@ -36,6 +66,7 @@ async function getSettings() {
       snapshotIntervalMin: 15,
       showBadgeCount: true,
       ignorePinnedOnSave: true,
+      dedupeOnSave: true,
     };
   }
 }
@@ -71,10 +102,10 @@ async function captureSessionSnapshot(trigger = 'auto', customLabel = '') {
       windowCount += 1;
       for (const t of valid) {
         capturedTabs.push({
-          id: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          id: createId('snap'),
           title: t.title || t.url || 'Untitled Tab',
           url: t.url,
-          favIconUrl: t.favIconUrl || '',
+          favIconUrl: getSafeFavicon(t.favIconUrl),
           pinned: Boolean(t.pinned),
           windowIndex: windowCount,
           savedAt: new Date().toISOString(),
@@ -123,6 +154,93 @@ async function captureSessionSnapshot(trigger = 'auto', customLabel = '') {
   }
 }
 
+/**
+ * Saves the current window's tabs into a real Vault Collection (used by Alt+Shift+S shortcut).
+ */
+async function quickSaveCurrentWindowToVault() {
+  const settings = await getSettings();
+  const tabs = await chrome.tabs.query({ currentWindow: true });
+  const targetTabs = tabs.filter(
+    (t) => isSaveableUrl(t.url) && !(settings.ignorePinnedOnSave && t.pinned)
+  );
+  if (targetTabs.length === 0) return null;
+
+  const seen = new Set();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const savedTabs = [];
+
+  for (const t of targetTabs) {
+    const norm = normalizeUrlForDedupe(t.url);
+    if (settings.dedupeOnSave && seen.has(norm)) continue;
+    seen.add(norm);
+    savedTabs.push({
+      id: createId('tab'),
+      title: t.title || t.url || 'Untitled Tab',
+      url: t.url,
+      favIconUrl: getSafeFavicon(t.favIconUrl),
+      savedAt: nowIso,
+    });
+  }
+
+  if (savedTabs.length === 0) return null;
+
+  const storedRes = await chrome.storage.local.get(VAULT_KEY);
+  const currentVault = storedRes[VAULT_KEY] && Array.isArray(storedRes[VAULT_KEY].spaces)
+    ? storedRes[VAULT_KEY]
+    : {
+        spaces: [
+          {
+            id: 'space_work',
+            name: 'Work',
+            icon: '🚀',
+            color: 'emerald',
+            createdAt: nowIso,
+          },
+          {
+            id: 'space_research',
+            name: 'Research',
+            icon: '🧠',
+            color: 'cyan',
+            createdAt: nowIso,
+          },
+          {
+            id: 'space_reading',
+            name: 'Read Later',
+            icon: '📚',
+            color: 'amber',
+            createdAt: nowIso,
+          },
+        ],
+        collections: [],
+      };
+
+  const targetSpaceId = currentVault.spaces[0]?.id || 'space_work';
+  const label = `Quick Save · ${now.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  })} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+  const newCollection = {
+    id: createId('col'),
+    spaceId: targetSpaceId,
+    name: label,
+    description: 'Saved via keyboard shortcut',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    tabs: savedTabs,
+  };
+
+  await chrome.storage.local.set({
+    [VAULT_KEY]: {
+      spaces: currentVault.spaces,
+      collections: [newCollection, ...(currentVault.collections || [])],
+    },
+  });
+
+  return newCollection;
+}
+
 async function ensureSnapshotAlarm() {
   const settings = await getSettings();
   await chrome.alarms.clear(SNAPSHOT_ALARM);
@@ -133,17 +251,84 @@ async function ensureSnapshotAlarm() {
   }
 }
 
-async function openDashboardTab() {
-  const dashboardUrl = chrome.runtime.getURL('index.html?mode=dashboard');
-  const existing = await chrome.tabs.query({ url: `${chrome.runtime.getURL('index.html')}*` });
-  if (existing.length > 0 && existing[0].id) {
-    await chrome.tabs.update(existing[0].id, { active: true });
-    if (existing[0].windowId) {
-      await chrome.windows.update(existing[0].windowId, { focused: true });
-    }
-    return;
+async function openDashboardTab(modal = '', preferredWindowId = undefined) {
+  const params = new URLSearchParams({ mode: 'dashboard' });
+  if (modal) params.set('modal', modal);
+  const dashboardUrl = chrome.runtime.getURL(`index.html?${params.toString()}`);
+
+  const queryFilter = { url: `${chrome.runtime.getURL('index.html')}*` };
+  if (typeof preferredWindowId === 'number') {
+    queryFilter.windowId = preferredWindowId;
   }
-  await chrome.tabs.create({ url: dashboardUrl });
+
+  const existing = await chrome.tabs.query(queryFilter);
+  const existingDashboard = existing.find(
+    (t) => t.url && !t.url.includes('mode=popup') && !t.url.includes('mode=sidepanel')
+  );
+
+  if (existingDashboard && existingDashboard.id) {
+    if (modal) {
+      await chrome.tabs.update(existingDashboard.id, { active: true, url: dashboardUrl });
+    } else {
+      await chrome.tabs.update(existingDashboard.id, { active: true });
+    }
+    if (existingDashboard.windowId) {
+      await chrome.windows.update(existingDashboard.windowId, { focused: true });
+    }
+    return existingDashboard;
+  }
+
+  const createOpts = { url: dashboardUrl, active: true };
+  if (typeof preferredWindowId === 'number') {
+    createOpts.windowId = preferredWindowId;
+  }
+  return chrome.tabs.create(createOpts);
+}
+
+/**
+ * Closes target tabs safely from the Service Worker so closing cannot be interrupted
+ * by Popup unmounting and never accidentally closes the user's entire browser window.
+ */
+async function closeTabsSafely(tabIds, ensureDashboard = false) {
+  if (!Array.isArray(tabIds) || tabIds.length === 0) return 0;
+
+  // Determine the window of the tabs being closed
+  let targetWindowId;
+  try {
+    const firstTab = await chrome.tabs.get(tabIds[0]);
+    targetWindowId = firstTab.windowId;
+  } catch {
+    targetWindowId = undefined;
+  }
+
+  if (ensureDashboard) {
+    await openDashboardTab('', targetWindowId);
+  } else if (typeof targetWindowId === 'number') {
+    // Even in dashboard/sidepanel mode, make sure at least 1 tab remains in that window
+    const windowTabs = await chrome.tabs.query({ windowId: targetWindowId });
+    const closingSet = new Set(tabIds);
+    const remaining = windowTabs.filter((t) => typeof t.id === 'number' && !closingSet.has(t.id));
+    if (remaining.length === 0) {
+      await openDashboardTab('', targetWindowId);
+    }
+  }
+
+  // Only remove tabs that still exist
+  const validIds = [];
+  for (const id of tabIds) {
+    try {
+      await chrome.tabs.get(id);
+      validIds.push(id);
+    } catch {
+      // Tab already closed
+    }
+  }
+
+  if (validIds.length > 0) {
+    await chrome.tabs.remove(validIds);
+  }
+  await updateBadge();
+  return validIds.length;
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -176,7 +361,7 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (command === 'open-workbench') {
     await openDashboardTab();
   } else if (command === 'quick-save-window') {
-    await captureSessionSnapshot('manual', 'Quick Shortcut Snapshot');
+    await quickSaveCurrentWindowToVault();
     await openDashboardTab();
   }
 });
@@ -192,8 +377,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   if (message.type === 'TABVAULT_OPEN_DASHBOARD') {
-    openDashboardTab()
+    openDashboardTab(typeof message.modal === 'string' ? message.modal : '')
       .then(() => sendResponse({ ok: true }))
+      .catch((err) => sendResponse({ ok: false, error: String(err) }));
+    return true;
+  }
+
+  if (message.type === 'TABVAULT_CLOSE_TABS_SAFELY') {
+    closeTabsSafely(message.tabIds, Boolean(message.ensureDashboard))
+      .then((closedCount) => sendResponse({ ok: true, closedCount }))
       .catch((err) => sendResponse({ ok: false, error: String(err) }));
     return true;
   }

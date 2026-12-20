@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AppWindow,
   Check,
@@ -51,7 +51,27 @@ export function CollectionCard({
   const [addingLink, setAddingLink] = useState(false);
   const [linkTitle, setLinkTitle] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
+  const [linkError, setLinkError] = useState('');
   const [showMoveMenu, setShowMoveMenu] = useState(false);
+  const moveMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showMoveMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (moveMenuRef.current && !moveMenuRef.current.contains(e.target as Node)) {
+        setShowMoveMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowMoveMenu(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showMoveMenu]);
 
   const space = spaces.find((s) => s.id === collection.spaceId);
 
@@ -68,9 +88,25 @@ export function CollectionCard({
   const commitAddLink = () => {
     let cleanUrl = linkUrl.trim();
     if (!cleanUrl) return;
+    if (/^(javascript|data|vbscript):/i.test(cleanUrl)) {
+      setLinkError('Only http:// and https:// URLs are supported.');
+      return;
+    }
     if (!/^https?:\/\//i.test(cleanUrl)) {
       cleanUrl = `https://${cleanUrl}`;
     }
+    try {
+      const parsed = new URL(cleanUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        setLinkError('Only http:// and https:// URLs are supported.');
+        return;
+      }
+      cleanUrl = parsed.toString();
+    } catch {
+      setLinkError('Please enter a valid URL (e.g. https://example.com).');
+      return;
+    }
+    setLinkError('');
     onAddManualUrl(collection.id, linkTitle.trim() || getDomain(cleanUrl), cleanUrl);
     setLinkTitle('');
     setLinkUrl('');
@@ -176,7 +212,7 @@ export function CollectionCard({
             <Pencil className="h-3.5 w-3.5" />
           </button>
 
-          <div className="relative">
+          <div className="relative" ref={moveMenuRef}>
             <button
               onClick={() => setShowMoveMenu((v) => !v)}
               title="Move to another Space"
@@ -222,36 +258,50 @@ export function CollectionCard({
 
       {/* Optional Add Link Row */}
       {addingLink && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800/70 bg-zinc-950/60 px-4 py-2.5">
-          <input
-            type="text"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://example.com"
-            className="min-w-[180px] flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
-          />
-          <input
-            type="text"
-            value={linkTitle}
-            onChange={(e) => setLinkTitle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commitAddLink();
-            }}
-            placeholder="Title (optional)"
-            className="min-w-[140px] flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
-          />
-          <button
-            onClick={commitAddLink}
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
-          >
-            Add
-          </button>
-          <button
-            onClick={() => setAddingLink(false)}
-            className="rounded-lg p-1.5 text-zinc-500 hover:text-zinc-200"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+        <div className="border-b border-zinc-800/70 bg-zinc-950/60 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={linkUrl}
+              onChange={(e) => {
+                setLinkUrl(e.target.value);
+                if (linkError) setLinkError('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitAddLink();
+              }}
+              placeholder="https://example.com"
+              className="min-w-[180px] flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
+            />
+            <input
+              type="text"
+              value={linkTitle}
+              onChange={(e) => setLinkTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitAddLink();
+              }}
+              placeholder="Title (optional)"
+              className="min-w-[140px] flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
+            />
+            <button
+              onClick={commitAddLink}
+              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+            >
+              Add
+            </button>
+            <button
+              onClick={() => {
+                setAddingLink(false);
+                setLinkError('');
+              }}
+              className="rounded-lg p-1.5 text-zinc-500 hover:text-zinc-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {linkError && (
+            <p className="mt-1.5 text-[11px] text-rose-400">{linkError}</p>
+          )}
         </div>
       )}
 

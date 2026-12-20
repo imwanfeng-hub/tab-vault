@@ -99,6 +99,32 @@ export async function closeLiveTabs(tabIds: number[]): Promise<number> {
   return before - mockLiveTabs.length;
 }
 
+/**
+ * Delegates safe tab closing (with optional workbench tab guard) to the MV3 Service Worker
+ * so Popup unmounting on focus change never interrupts closing or kills the browser window.
+ */
+export async function closeTabsSafely(
+  tabIds: number[],
+  ensureDashboard = false
+): Promise<number> {
+  if (tabIds.length === 0) return 0;
+  if (isExtensionEnv()) {
+    try {
+      const res = (await chrome.runtime.sendMessage({
+        type: 'TABVAULT_CLOSE_TABS_SAFELY',
+        tabIds,
+        ensureDashboard,
+      })) as { ok: boolean; closedCount?: number };
+      if (res?.ok && typeof res.closedCount === 'number') {
+        return res.closedCount;
+      }
+    } catch {
+      // Fallback to direct tab close below
+    }
+  }
+  return closeLiveTabs(tabIds);
+}
+
 export async function openSavedTab(url: string, background = false): Promise<void> {
   if (isExtensionEnv() && chrome.tabs) {
     await chrome.tabs.create({ url, active: !background });
@@ -140,19 +166,30 @@ export async function openTabCollection(
   return validUrls.length;
 }
 
-export async function openWorkbenchDashboard(): Promise<void> {
+export type DashboardModalTarget = '' | 'import' | 'snapshots' | 'settings' | 'pro';
+
+export async function openWorkbenchDashboard(
+  modal: DashboardModalTarget = ''
+): Promise<void> {
   if (isExtensionEnv()) {
     try {
-      await chrome.runtime.sendMessage({ type: 'TABVAULT_OPEN_DASHBOARD' });
+      await chrome.runtime.sendMessage({ type: 'TABVAULT_OPEN_DASHBOARD', modal });
       return;
     } catch {
-      const url = chrome.runtime.getURL('index.html?mode=dashboard');
+      const params = new URLSearchParams({ mode: 'dashboard' });
+      if (modal) params.set('modal', modal);
+      const url = chrome.runtime.getURL(`index.html?${params.toString()}`);
       await chrome.tabs.create({ url });
       return;
     }
   }
   const url = new URL(window.location.href);
   url.searchParams.set('mode', 'dashboard');
+  if (modal) {
+    url.searchParams.set('modal', modal);
+  } else {
+    url.searchParams.delete('modal');
+  }
   window.history.replaceState({}, '', url.toString());
   window.dispatchEvent(new PopStateEvent('popstate'));
 }

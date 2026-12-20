@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Archive,
   CopyCheck,
@@ -61,6 +61,13 @@ export function QuickPopup({
   const [selectedSpaceId, setSelectedSpaceId] = useState(spaces[0]?.id || '');
   const [collectionName, setCollectionName] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (spaces.length === 0) return;
+    if (!selectedSpaceId || !spaces.some((s) => s.id === selectedSpaceId)) {
+      setSelectedSpaceId(spaces[0].id);
+    }
+  }, [spaces, selectedSpaceId]);
 
   const saveableCount = liveTabs.filter((t) => !(ignorePinned && t.pinned)).length;
   const recentCollections = collections.slice(0, 3);

@@ -71,7 +71,9 @@ export interface VaultSettings {
 export interface LicenseState {
   isPro: boolean;
   licenseKey: string | null;
+  instanceId: string | null;
   activatedAt: string | null;
+  lastValidatedAt: string | null;
   planName: 'Free' | 'Pro Lifetime';
   provider: 'none' | 'demo-key' | 'creem';
 }

@@ -13,6 +13,8 @@ import {
   CREEM_CONFIG,
   deactivateProLicense,
   DEMO_PRO_LICENSE_KEY,
+  IS_DEMO_KEY_ENABLED,
+  maskLicenseKey,
 } from '../lib/license';
 import type { LicenseState } from '../types/vault';
 
@@ -39,6 +41,7 @@ export function ProModal({
 }: ProModalProps) {
   const [keyInput, setKeyInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [deactivating, setDeactivating] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(
     null
   );
@@ -62,18 +65,33 @@ export function ProModal({
   };
 
   const handleDeactivate = async () => {
-    const next = await deactivateProLicense();
-    setFeedback({ ok: true, text: 'Reverted to Free plan on this browser.' });
-    onLicenseChange(next, 'Switched back to Free plan.');
+    if (deactivating) return;
+    setDeactivating(true);
+    setFeedback(null);
+    try {
+      const res = await deactivateProLicense(license);
+      setFeedback({ ok: true, text: res.message });
+      onLicenseChange(res.licenseState, res.message);
+    } finally {
+      setDeactivating(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-800 bg-[#0d0d10] shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-800 bg-[#0d0d10] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Top Banner */}
         <div className="relative border-b border-zinc-800 bg-gradient-to-br from-emerald-950/70 via-zinc-900 to-cyan-950/60 px-6 py-5">
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close Pro modal"
             className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800/80 hover:text-zinc-100"
           >
             <X className="h-4 w-4" />
@@ -121,14 +139,16 @@ export function ProModal({
                   TabVault Pro Lifetime Active
                 </div>
                 <button
+                  type="button"
+                  disabled={deactivating}
                   onClick={handleDeactivate}
-                  className="text-[11px] font-medium text-zinc-400 underline hover:text-zinc-200"
+                  className="text-[11px] font-medium text-zinc-400 underline hover:text-zinc-200 disabled:opacity-50"
                 >
-                  Reset to Free
+                  {deactivating ? 'Releasing...' : 'Deactivate / Reset'}
                 </button>
               </div>
               <p className="mt-1 font-mono text-[11px] text-emerald-200/80">
-                Key: {license.licenseKey} ({license.provider})
+                Key: {maskLicenseKey(license.licenseKey)} ({license.provider})
               </p>
             </div>
           ) : (
@@ -150,13 +170,15 @@ export function ProModal({
                     <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
                     Already have a License Key?
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleActivate(DEMO_PRO_LICENSE_KEY)}
-                    className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300"
-                  >
-                    Try {DEMO_PRO_LICENSE_KEY}
-                  </button>
+                  {IS_DEMO_KEY_ENABLED && (
+                    <button
+                      type="button"
+                      onClick={() => setKeyInput(DEMO_PRO_LICENSE_KEY)}
+                      className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                    >
+                      Test Key: {DEMO_PRO_LICENSE_KEY}
+                    </button>
+                  )}
                 </label>
 
                 <div className="flex gap-2">
@@ -167,10 +189,15 @@ export function ProModal({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleActivate();
                     }}
-                    placeholder={`Enter license key (e.g. ${DEMO_PRO_LICENSE_KEY})`}
+                    placeholder={
+                      IS_DEMO_KEY_ENABLED
+                        ? `Enter license key (e.g. ${DEMO_PRO_LICENSE_KEY})`
+                        : 'Paste your Creem license key'
+                    }
                     className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
                   />
                   <button
+                    type="button"
                     disabled={loading || !keyInput.trim()}
                     onClick={() => handleActivate()}
                     className="rounded-lg bg-zinc-800 px-4 py-2 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-40"

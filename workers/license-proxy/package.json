@@ -1,0 +1,14 @@
+{
+  "name": "tab-vault-license-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "secret:key": "npx wrangler secret put CREEM_API_KEY"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

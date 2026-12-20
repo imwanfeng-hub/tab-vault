@@ -29,7 +29,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
         : CheckCircle2;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm animate-in fade-in slide-in-from-bottom-2">
+    <div className="fixed bottom-4 right-4 z-50 max-w-sm transition-all duration-200">
       <div
         className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm shadow-2xl backdrop-blur-md ${styles}`}
       >

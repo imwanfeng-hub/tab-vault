@@ -44,17 +44,34 @@ for (const z of [chromeZip, edgeZip]) {
   if (fs.existsSync(z)) fs.unlinkSync(z);
 }
 
+/**
+ * Creates a store-compliant ZIP archive using POSIX forward slashes ("/") on every OS,
+ * avoiding Windows PowerShell Compress-Archive backslash entry bugs in Chrome/Edge Web Stores.
+ */
 function createZipFromDist(targetZip) {
   if (process.platform === 'win32') {
-    execFileSync(
-      'powershell',
-      [
-        '-NoProfile',
-        '-Command',
-        `Compress-Archive -Path '${path.join(distDir, '*')}' -DestinationPath '${targetZip}' -Force`,
-      ],
-      { stdio: 'inherit' }
-    );
+    const escapedDist = distDir.replace(/'/g, "''");
+    const escapedZip = targetZip.replace(/'/g, "''");
+    const psScript = [
+      'Add-Type -AssemblyName System.IO.Compression',
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+      `$src = (Resolve-Path '${escapedDist}').Path`,
+      `$dest = '${escapedZip}'`,
+      'if (Test-Path $dest) { Remove-Item -LiteralPath $dest -Force }',
+      '$zip = [System.IO.Compression.ZipFile]::Open($dest, [System.IO.Compression.ZipArchiveMode]::Create)',
+      'try {',
+      '  Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object {',
+      '    $rel = $_.FullName.Substring($src.Length).TrimStart("\\", "/").Replace("\\", "/")',
+      '    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null',
+      '  }',
+      '} finally {',
+      '  $zip.Dispose()',
+      '}',
+    ].join('; ');
+
+    execFileSync('powershell', ['-NoProfile', '-Command', psScript], {
+      stdio: 'inherit',
+    });
   } else {
     execFileSync('zip', ['-r', '-q', targetZip, '.'], {
       cwd: distDir,

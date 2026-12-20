@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
 import { getDomain, getFaviconFallback } from '../lib/storage';
 
@@ -12,6 +12,10 @@ export function Favicon({ url, favIconUrl, size = 'sm' }: FaviconProps) {
   const [failed, setFailed] = useState(false);
   const src = getFaviconFallback(url, favIconUrl);
   const dim = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
+
+  useEffect(() => {
+    setFailed(false);
+  }, [url, favIconUrl]);
 
   if (!src || failed) {
     const letter = getDomain(url).charAt(0).toUpperCase();
