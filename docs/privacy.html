@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — TabVault</title>
+    <style>
+      body {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #09090b;
+        color: #e4e4e7;
+        line-height: 1.7;
+        margin: 0;
+        padding: 48px 20px;
+      }
+      main { max-width: 740px; margin: 0 auto; }
+      h1 { color: #ffffff; margin-bottom: 8px; }
+      h2 { color: #6ee7b7; margin-top: 28px; font-size: 18px; }
+      p, li { color: #a1a1aa; font-size: 15px; }
+      ul { padding-left: 20px; }
+      a { color: #34d399; }
+      .meta { font-size: 13px; color: #71717a; margin-bottom: 28px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>TabVault Privacy Policy</h1>
+      <p class="meta">Effective Date: December 2026 · Applies to TabVault for Chrome &amp; Microsoft Edge</p>
+
+      <h2>1. 100% Local-First Architecture</h2>
+      <p>
+        TabVault is designed from the ground up as a strictly local-first browser extension. All saved Spaces,
+        collections, tab URLs, titles, favicons, and crash-recovery session snapshots are stored exclusively on
+        your device using Chrome/Edge local extension storage (<code>chrome.storage.local</code>).
+      </p>
+
+      <h2>2. Zero Data Collection &amp; Zero Telemetry</h2>
+      <ul>
+        <li>We do <strong>not</strong> collect, transmit, sell, or share your browsing history, open tabs, or saved collections.</li>
+        <li>TabVault requires <strong>no user account</strong>, no sign-in, and no cloud sync server.</li>
+        <li>TabVault does <strong>not</strong> inject content scripts into any website and requests <strong>zero host permissions</strong>.</li>
+        <li>We do <strong>not</strong> run third-party analytics, ad pixels, or tracking SDKs.</li>
+      </ul>
+
+      <h2>3. Permissions Explained</h2>
+      <ul>
+        <li><strong>tabs</strong>: Used solely when you inspect, save, restore, search, or deduplicate your open browser tabs locally.</li>
+        <li><strong>storage</strong>: Used solely to persist your Spaces, collections, preferences, and local snapshots inside your browser.</li>
+        <li><strong>alarms</strong>: Used solely to schedule periodic local crash-recovery snapshots (configurable or disableable in Settings).</li>
+        <li><strong>sidePanel</strong>: Used solely to display TabVault inside your browser's native side panel when requested.</li>
+      </ul>
+
+      <h2>4. Optional Pro License Verification</h2>
+      <p>
+        If you voluntarily purchase a one-time TabVault Pro Lifetime license and enter a license key, only the
+        license key string is sent to the payment provider's validation endpoint (Creem.io) to confirm activation status.
+        No tabs, URLs, or personal browsing data are ever transmitted.
+      </p>
+
+      <h2>5. Data Export &amp; Deletion</h2>
+      <p>
+        You retain complete ownership of your data at all times. You can export your entire vault to JSON,
+        Markdown, Bookmarks HTML, or OneTab text at any time. Uninstalling TabVault permanently removes all local
+        extension storage from your browser.
+      </p>
+
+      <h2>6. Contact</h2>
+      <p>
+        Questions about this Privacy Policy? Visit our homepage at <a href="./index.html">TabVault Home</a> or
+        contact support via our Chrome Web Store / Microsoft Edge Add-ons listing page.
+      </p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TabVault — Local-First Alternative to Toby &amp; OneTab</title>
+    <meta
+      name="description"
+      content="Organize tabs into clean workspaces, recover crashed browser sessions, and import from Toby or OneTab in one click. 100% local, no account required, no monthly subscription."
+    />
+    <style>
+      :root {
+        --bg: #09090b;
+        --card: #111116;
+        --border: #27272a;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --accent: #10b981;
+        --accent-2: #06b6d4;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), transparent 48%), var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .container { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+      nav {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 24px 0; border-bottom: 1px solid rgba(39,39,42,0.7);
+      }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+      .logo {
+        width: 32px; height: 32px; border-radius: 9px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        display: inline-flex; align-items: center; justify-content: center; color: #042f2e; font-weight: 900;
+      }
+      .nav-links { display: flex; gap: 20px; font-size: 14px; }
+      .nav-links a { color: var(--muted); text-decoration: none; }
+      .nav-links a:hover { color: var(--text); }
+      .hero { text-align: center; padding: 84px 0 64px; }
+      .pill {
+        display: inline-block; padding: 6px 14px; border-radius: 999px;
+        background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7; font-size: 12px; font-weight: 600; margin-bottom: 20px;
+      }
+      h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 18px; }
+      .hero p { max-width: 650px; margin: 0 auto 32px; color: var(--muted); font-size: 17px; }
+      .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+      .btn {
+        display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 12px;
+        font-weight: 700; font-size: 15px; text-decoration: none; transition: 0.15s ease;
+      }
+      .btn-primary { background: var(--accent); color: #042f2e; }
+      .btn-primary:hover { background: #34d399; }
+      .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+      .btn-secondary:hover { border-color: #52525b; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 40px 0 64px; }
+      .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+      .card h3 { font-size: 16px; margin-bottom: 8px; color: #ecfdf5; }
+      .card p { font-size: 14px; color: var(--muted); }
+      .pricing {
+        background: linear-gradient(135deg, rgba(16,185,129,0.10), rgba(6,182,212,0.06));
+        border: 1px solid rgba(16,185,129,0.3); border-radius: 20px; padding: 36px; text-align: center; margin-bottom: 64px;
+      }
+      .price { font-size: 44px; font-weight: 900; margin: 10px 0; }
+      .price span { font-size: 16px; font-weight: 500; color: #6ee7b7; }
+      footer {
+        border-top: 1px solid var(--border); padding: 28px 0 48px;
+        display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted);
+      }
+      footer a { color: var(--muted); text-decoration: none; }
+      footer a:hover { color: var(--text); }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <nav>
+        <div class="brand"><span class="logo">T</span> TabVault</div>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#pricing">Lifetime Pricing</a>
+          <a href="./privacy.html">Privacy Policy</a>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <div class="pill">100% Local-First · Zero New-Tab Hijack · No Account Required</div>
+        <h1>The Fast, Local-First Alternative to Toby &amp; OneTab.</h1>
+        <p>
+          Save entire browser windows in one click, search open and archived tabs with <strong>Ctrl/Cmd+K</strong>,
+          recover from browser crashes automatically, and import your Toby JSON or OneTab lists in seconds.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#pricing">Install for Chrome &amp; Edge</a>
+          <a class="btn btn-secondary" href="./privacy.html">Read Zero-Tracking Policy</a>
+        </div>
+      </section>
+
+      <section id="features" class="grid">
+        <div class="card">
+          <h3>Zero New-Tab Hijack</h3>
+          <p>Keep your clean browser New Tab page. Access TabVault anytime via the lightweight toolbar popup, Chrome Side Panel, or full-screen Workbench.</p>
+        </div>
+        <div class="card">
+          <h3>1-Click Toby &amp; OneTab Migration</h3>
+          <p>Switching away from subscription lock-in? Drop in your Toby JSON, OneTab URLs, or Chrome Bookmarks HTML and keep working immediately.</p>
+        </div>
+        <div class="card">
+          <h3>Crash-Proof Session Snapshots</h3>
+          <p>Automatic local snapshots quietly preserve your open windows every 15 minutes so an accidental close or browser crash never wipes your research.</p>
+        </div>
+        <div class="card">
+          <h3>Instant ⌘K Search &amp; Dedupe</h3>
+          <p>Jump straight to any open tab across windows, search every saved collection, and clean up duplicate tabs with a single click.</p>
+        </div>
+        <div class="card">
+          <h3>True Data Ownership</h3>
+          <p>Everything stays in your local browser storage. Export anytime to lossless JSON, Obsidian/Notion Markdown, Bookmarks HTML, or OneTab text.</p>
+        </div>
+        <div class="card">
+          <h3>Minimal Permissions</h3>
+          <p>Zero website content injection, zero <code>&lt;all_urls&gt;</code> host permissions, zero external analytics. Built for speed and peace of mind.</p>
+        </div>
+      </section>
+
+      <section id="pricing" class="pricing">
+        <h2>Pay Once. Own Forever.</h2>
+        <div class="price">$15 <span>one-time lifetime license</span></div>
+        <p style="color:#a1a1aa; max-width:540px; margin: 0 auto 24px;">
+          Core tab saving, 3 Spaces, Ctrl+K search, and full Toby/OneTab import are free forever.
+          Upgrade once for unlimited Spaces, 20-point Crash Recovery history, 1-click Duplicate Cleaner, and Markdown/HTML exports.
+        </p>
+        <a class="btn btn-primary" href="https://www.creem.io" target="_blank" rel="noopener">Get TabVault Pro Lifetime</a>
+      </section>
+
+      <footer>
+        <span>© 2026 TabVault · Local-First Vault Series</span>
+        <div>
+          <a href="./privacy.html">Privacy Policy</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
