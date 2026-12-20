@@ -30,17 +30,17 @@ function pngChunk(type, data) {
 }
 
 function encodePng(width, height, pixelFn) {
-  const raw = Buffer.alloc((width * 4 + 1) * height);
+  // 24-bit RGB PNG (color type 2, zero alpha channel) required by Chrome Web Store
+  const raw = Buffer.alloc((width * 3 + 1) * height);
   for (let y = 0; y < height; y++) {
-    const rowStart = y * (width * 4 + 1);
+    const rowStart = y * (width * 3 + 1);
     raw[rowStart] = 0;
     for (let x = 0; x < width; x++) {
-      const [r, g, b, a] = pixelFn(x, y, width, height);
-      const idx = rowStart + 1 + x * 4;
+      const [r, g, b] = pixelFn(x, y, width, height);
+      const idx = rowStart + 1 + x * 3;
       raw[idx] = r;
       raw[idx + 1] = g;
       raw[idx + 2] = b;
-      raw[idx + 3] = a;
     }
   }
 
@@ -48,7 +48,7 @@ function encodePng(width, height, pixelFn) {
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
-  ihdr[9] = 6;
+  ihdr[9] = 2; // RGB (24-bit, no alpha)
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
