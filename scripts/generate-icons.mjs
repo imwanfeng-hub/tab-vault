@@ -148,3 +148,10 @@ for (const size of SIZES) {
   fs.writeFileSync(outPath, png);
   console.log(`[icons] Generated public/icons/icon${size}.png (${png.length} bytes)`);
 }
+
+// Generate 300x300 Store Logo required by Microsoft Edge Add-ons Partner Center
+const STORE_DIR = path.resolve(process.cwd(), 'store-assets');
+fs.mkdirSync(STORE_DIR, { recursive: true });
+const logo300 = renderIcon(300);
+fs.writeFileSync(path.join(STORE_DIR, 'logo-300x300.png'), logo300);
+console.log(`[icons] Generated store-assets/logo-300x300.png (${logo300.length} bytes)`);

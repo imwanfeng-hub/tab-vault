@@ -3,7 +3,7 @@
   "name": "TabVault — Local Tab Manager & Toby/OneTab Alternative",
   "short_name": "TabVault",
   "version": "1.0.0",
-  "description": "Local-first tab workspace manager & crash-proof session vault. One-click save & suspend tabs, Cmd+K search, and instant Toby & OneTab import. No account required.",
+  "description": "Local-first tab workspaces, crash-proof snapshots, Cmd+K search & 1-click Toby/OneTab import. No new-tab hijack or account.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
