@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft, ExternalLink, Search, X } from 'lucide-react';
 import type { LiveTab, SavedTab, TabCollection } from '../types/vault';
 import { getDomain } from '../lib/storage';
+import { useI18n } from '../lib/i18n';
 import { Favicon } from './Favicon';
 
 interface CommandPaletteProps {
@@ -25,6 +26,7 @@ export function CommandPalette({
   onFocusLiveTab,
   onOpenSavedTab,
 }: CommandPaletteProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -116,7 +118,7 @@ export function CommandPalette({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to open tab or search saved collections..."
+            placeholder={t('cmdPlaceholder')}
             className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
           />
           <button
@@ -130,7 +132,7 @@ export function CommandPalette({
         <div className="max-h-[55vh] overflow-y-auto p-2">
           {results.length === 0 ? (
             <div className="py-10 text-center text-xs text-zinc-500">
-              No matching open or saved tabs found for &ldquo;{query}&rdquo;.
+              {t('cmdEmpty', { query })}
             </div>
           ) : (
             results.map((item, idx) => {
@@ -163,7 +165,7 @@ export function CommandPalette({
                           : 'bg-zinc-800 text-zinc-400'
                       }`}
                     >
-                      {item.kind === 'live' ? 'Open Tab' : 'Saved'}
+                      {item.kind === 'live' ? t('cmdBadgeOpen') : t('cmdBadgeSaved')}
                     </span>
                     {active &&
                       (item.kind === 'live' ? (
@@ -179,8 +181,8 @@ export function CommandPalette({
         </div>
 
         <div className="flex items-center justify-between border-t border-zinc-800/80 bg-zinc-950/80 px-4 py-2 text-[11px] text-zinc-500">
-          <span>↑↓ Navigate · Enter Open/Jump · Esc Close</span>
-          <span>{results.length} results</span>
+          <span>{t('cmdFooterHint')}</span>
+          <span>{t('cmdResultsCount', { count: results.length })}</span>
         </div>
       </div>
     </div>

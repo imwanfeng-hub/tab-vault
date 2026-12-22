@@ -82,6 +82,7 @@ try {
   const bridge = await server.ssrLoadModule('/src/lib/chromeBridge.ts');
   const importer = await server.ssrLoadModule('/src/lib/importer.ts');
   const license = await server.ssrLoadModule('/src/lib/license.ts');
+  const i18n = await server.ssrLoadModule('/src/lib/i18n.ts');
 
   const baseVault = {
     spaces: [
@@ -239,6 +240,39 @@ try {
 
     const deactivated = await license.deactivateProLicense(res.licenseState);
     assert.equal(deactivated.licenseState.isPro, false);
+  });
+
+  await test('i18n dictionaries have 100% EN/ZH key parity, matching placeholders & working interpolation', () => {
+    const enDict = i18n.TRANSLATIONS.en;
+    const zhDict = i18n.TRANSLATIONS.zh;
+    const enKeys = Object.keys(enDict).sort();
+    const zhKeys = Object.keys(zhDict).sort();
+    assert.deepEqual(zhKeys, enKeys);
+
+    const extractPlaceholders = (str) =>
+      Array.from(new Set((str.match(/\{[a-zA-Z0-9_]+\}/g) || []).sort()));
+
+    for (const key of enKeys) {
+      assert.ok(enDict[key].trim().length > 0, `Empty EN string for key: ${key}`);
+      assert.ok(zhDict[key].trim().length > 0, `Empty ZH string for key: ${key}`);
+      assert.deepEqual(
+        extractPlaceholders(zhDict[key]),
+        extractPlaceholders(enDict[key]),
+        `Placeholder mismatch for key: ${key}`
+      );
+    }
+
+    assert.equal(
+      i18n.translate('zh', 'toastSavedToCol', { count: 3, name: 'Work' }),
+      '已保存 3 个标签页到“Work”。'
+    );
+    assert.equal(
+      i18n.translate('en', 'toastSavedToCol', { count: 3, name: 'Work' }),
+      'Saved 3 tabs to "Work".'
+    );
+    assert.equal(i18n.resolveLocale('en'), 'en');
+    assert.equal(i18n.resolveLocale('zh'), 'zh');
+    assert.ok(['en', 'zh'].includes(i18n.resolveLocale('auto')));
   });
 
   console.log(`\nResult: ${passed} passed, ${failed} failed\n`);

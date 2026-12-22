@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { getDomain } from '../lib/storage';
+import { useI18n } from '../lib/i18n';
 import type { SavedTab, TabCollection, WorkspaceSpace } from '../types/vault';
 import { Favicon } from './Favicon';
 
@@ -46,6 +47,7 @@ export function CollectionCard({
   onAddManualUrl,
   onCopyUrl,
 }: CollectionCardProps) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(collection.name);
   const [addingLink, setAddingLink] = useState(false);
@@ -89,7 +91,7 @@ export function CollectionCard({
     let cleanUrl = linkUrl.trim();
     if (!cleanUrl) return;
     if (/^(javascript|data|vbscript):/i.test(cleanUrl)) {
-      setLinkError('Only http:// and https:// URLs are supported.');
+      setLinkError(t('invalidUrlProtocol'));
       return;
     }
     if (!/^https?:\/\//i.test(cleanUrl)) {
@@ -98,12 +100,12 @@ export function CollectionCard({
     try {
       const parsed = new URL(cleanUrl);
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        setLinkError('Only http:// and https:// URLs are supported.');
+        setLinkError(t('invalidUrlProtocol'));
         return;
       }
       cleanUrl = parsed.toString();
     } catch {
-      setLinkError('Please enter a valid URL (e.g. https://example.com).');
+      setLinkError(t('invalidUrlFormat'));
       return;
     }
     setLinkError('');
@@ -121,7 +123,7 @@ export function CollectionCard({
           <button
             onClick={() => onToggleCollapse(collection.id)}
             className="rounded p-0.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
-            aria-label="Toggle collapse"
+            aria-label={t('toggleCollapse')}
           >
             {collection.collapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -176,17 +178,17 @@ export function CollectionCard({
         <div className="flex items-center gap-1">
           <button
             onClick={() => onRestoreCollection(collection, false)}
-            title="Open all tabs in current window"
+            title={t('openAllCurrentTitle')}
             className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/25 transition hover:bg-emerald-500 hover:text-zinc-950"
           >
             <Play className="h-3 w-3" />
-            Open All
+            {t('openAll')}
           </button>
 
           {!compact && (
             <button
               onClick={() => onRestoreCollection(collection, true)}
-              title="Open all tabs in a brand new browser window"
+              title={t('openAllNewWindowTitle')}
               className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
             >
               <AppWindow className="h-3.5 w-3.5" />
@@ -195,7 +197,7 @@ export function CollectionCard({
 
           <button
             onClick={() => setAddingLink((v) => !v)}
-            title="Add link manually"
+            title={t('addLinkManualTitle')}
             className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -206,7 +208,7 @@ export function CollectionCard({
               setDraftName(collection.name);
               setEditing(true);
             }}
-            title="Rename collection"
+            title={t('renameCollectionTitle')}
             className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -215,7 +217,7 @@ export function CollectionCard({
           <div className="relative" ref={moveMenuRef}>
             <button
               onClick={() => setShowMoveMenu((v) => !v)}
-              title="Move to another Space"
+              title={t('moveToSpaceTitle')}
               className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
             >
               <FolderInput className="h-3.5 w-3.5" />
@@ -223,7 +225,7 @@ export function CollectionCard({
             {showMoveMenu && (
               <div className="absolute right-0 top-9 z-20 w-44 rounded-xl border border-zinc-800 bg-zinc-950 p-1.5 shadow-xl">
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase text-zinc-500">
-                  Move to Space
+                  {t('moveToSpaceMenuHeader')}
                 </div>
                 {spaces.map((sp) => (
                   <button
@@ -248,7 +250,7 @@ export function CollectionCard({
 
           <button
             onClick={() => onDeleteCollection(collection.id)}
-            title="Delete collection"
+            title={t('deleteCollectionTitle')}
             className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-500 transition hover:border-rose-500/40 hover:text-rose-400"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -280,14 +282,14 @@ export function CollectionCard({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commitAddLink();
               }}
-              placeholder="Title (optional)"
+              placeholder={t('titleOptionalPlaceholder')}
               className="min-w-[140px] flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
             />
             <button
               onClick={commitAddLink}
               className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
             >
-              Add
+              {t('add')}
             </button>
             <button
               onClick={() => {
@@ -337,21 +339,21 @@ export function CollectionCard({
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
                 <button
                   onClick={() => onOpenTab(tab)}
-                  title="Open tab"
+                  title={t('openTabTitle')}
                   className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-emerald-300"
                 >
                   <ExternalLink className="h-3 w-3" />
                 </button>
                 <button
                   onClick={() => onCopyUrl(tab.url)}
-                  title="Copy URL"
+                  title={t('copyUrlTitle')}
                   className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                 >
                   <Copy className="h-3 w-3" />
                 </button>
                 <button
                   onClick={() => onDeleteTab(collection.id, tab.id)}
-                  title="Remove from collection"
+                  title={t('removeFromCollectionTitle')}
                   className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
                 >
                   <X className="h-3 w-3" />

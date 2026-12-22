@@ -1,57 +1,51 @@
 # TabVault — Chrome Web Store & Microsoft Edge Add-ons Listing Copy
 
 ## 1. Store Title (<= 75 chars)
-`TabVault — Local Tab Manager & Toby/OneTab Alternative`
+`TabVault — Local Tab & Session Manager`
 
 ## 2. Short Summary (<= 132 chars)
-`Local-first tab workspaces, crash-proof snapshots, Cmd+K tab search & 1-click Toby/OneTab import. No new-tab hijack or subscription.`
+`Local-first tab workspace & session manager with crash-recovery snapshots, Ctrl+K search, duplicate cleaner, and local backup.`
 
 ## 3. Detailed Store Description (English)
 
-Tired of tab managers that hijack your New Tab page, lose your sessions on crash, or lock your own bookmarks behind $72+/year subscriptions?
+**TabVault** is a fast, local-first tab manager and session workspace built for developers, researchers, and everyday heavy browser users. Everything stays inside your browser with zero account sign-up and no New Tab page hijacking.
 
-**TabVault** is a fast, local-first tab manager and workspace organizer built for developers, researchers, and heavy browser users.
+### Core Features
+- **Popup, Side Panel & Full Workbench**: Access your tabs from the toolbar popup, Chrome/Edge native Side Panel, or a full-screen workspace without replacing your New Tab page.
+- **1-Click Save & Reclaim Memory**: Save all open tabs in the current window into a named collection and optionally close them to reduce browser RAM usage.
+- **Spaces & Collections**: Organize saved links into customizable Spaces and collapsible Collections. Open an entire collection in the current window or a brand new window with one click.
+- **Crash-Proof Session Snapshots**: Automatic local snapshots periodically back up your open browser windows (configurable interval, default 15 minutes) so accidental closes or crashes never wipe your tabs.
+- **Global Ctrl/Cmd+K Search**: Instantly search across live open tabs (jump directly to the active tab) and all saved collections.
+- **Duplicate Tab Cleaner**: Detect and close duplicate URLs across open windows in one click.
+- **Local Import & Backup**: Import existing tab lists locally from JSON, plain-text URL lists (OneTab format), Toby JSON exports, or browser Bookmarks HTML. Export your workspace anytime to JSON, Markdown, Bookmarks HTML, or plain-text URL list.
+- **Bilingual UI (English & 简体中文)**: Automatically follows your browser language with a 1-click EN/中文 switcher.
 
-### Why Switch to TabVault?
-- **Zero New-Tab Hijack**: Keep your favorite New Tab page. Use TabVault via the sleek Toolbar Popup, native Browser Side Panel, or full-screen Workbench.
-- **1-Click Save & Reclaim RAM**: Save your entire window into a named collection and close tabs in one click to instantly free browser memory.
-- **Instant Toby, OneTab & Chrome Migration (100% Free)**: Drop in your Toby JSON export, OneTab URL list, or Chrome/Edge Bookmarks HTML and organize everything in seconds.
-- **Crash-Proof Session Snapshots**: Quiet local snapshots automatically back up your open windows every 15 minutes so accidental closes or browser crashes never destroy your work.
-- **Global Ctrl/Cmd+K Search**: Search across both live open tabs (jump directly to any tab) and every saved collection in milliseconds.
-- **1-Click Duplicate Tab Cleaner**: Instantly spot and close duplicate URLs cluttering your windows.
-- **100% Local & Private**: Zero account sign-up, zero cloud servers, zero website injection, and zero tracking. Export anytime to lossless JSON, Markdown (Obsidian/Notion), Bookmarks HTML, or OneTab text.
+### Free & Optional Pro Lifetime Plan
+- **Free**: Unlimited tab saving, up to 3 Spaces, Ctrl+K search, latest crash-recovery snapshots, local import, and lossless JSON backup.
+- **Pro Lifetime ($15 One-Time)**: Unlimited Spaces, 20-point snapshot history, 1-click cross-window Duplicate Tab Cleaner, and Markdown / Bookmarks HTML / plain-text exports.
 
-### Transparent Pricing — No Subscription Trap
-- **Free Forever**: Unlimited tab saving, up to 3 Spaces, Ctrl+K search, latest crash snapshots, lossless JSON backup, and full Toby/OneTab/Chrome import.
-- **Pro Lifetime ($15 One-Time)**: Unlimited Spaces, 20-point Crash Recovery Time Machine, 1-click Duplicate Cleaner, and Markdown / Bookmarks HTML / OneTab exports. Pay once, own forever.
+### Privacy-First Architecture
+- 100% local storage via `chrome.storage.local`.
+- Zero host permissions, zero content scripts injected into websites, and zero tracking or telemetry.
 
 ---
 
 ## 4. Reviewer Permission Justifications (Copy-Paste into Store Console)
 
 - **Single Purpose Description**:
-  `TabVault organizes open browser tabs into local workspaces/collections, performs automatic local session snapshots for crash recovery, and imports/exports tab lists locally.`
+  `TabVault organizes open browser tabs into local workspaces and collections, creates automatic local session snapshots for crash recovery, and supports local import/export of tab lists.`
 
 - **`tabs` permission justification**:
-  `Required to read the titles, URLs, favicons, and pinned states of open tabs so users can save windows into collections, switch to open tabs via Ctrl+K search, close duplicates, and restore saved collections.`
+  `Required to read the titles, URLs, favicons, and pinned states of open tabs so users can save windows into collections, jump to open tabs via Ctrl+K search, close duplicate tabs, and restore saved collections.`
 
 - **`storage` permission justification**:
-  `Required to store user-created Spaces, saved tab collections, local crash-recovery snapshots, settings, and optional Pro license status locally in chrome.storage.local.`
+  `Required to persist user-created Spaces, saved tab collections, local crash-recovery snapshots, preferences, and optional Pro license status locally in chrome.storage.local.`
 
 - **`alarms` permission justification**:
   `Required by the Manifest V3 service worker to periodically capture local crash-recovery session snapshots in the background (default every 15 minutes, user configurable).`
 
 - **`sidePanel` permission justification**:
-  `Required to allow users to open their TabVault workspace inside the browser's native Side Panel without leaving their current webpage or hijacking the New Tab page.`
+  `Required so users can open their TabVault workspace inside the browser's native Side Panel without leaving their current webpage or replacing the New Tab page.`
 
 - **Host permissions / Remote code**:
   `None. TabVault requests zero host_permissions, injects zero content scripts into web pages, and executes zero remote code.`
-
----
-
-## 5. Reviewer Demo Pro Key
-For Chrome Web Store & Microsoft Edge Add-ons reviewers evaluating Pro features:
-- Click **"$15 Pro"** in the popup or sidebar → Enter **`DEMO-PRO-2026`** → Click **Activate** to unlock all Pro features locally.
-
-## 6. Keywords / Tags (Edge Add-ons & SEO)
-`tab manager`, `toby alternative`, `onetab alternative`, `session manager`, `crash recovery`, `save tabs`, `tab workspace`, `duplicate tab cleaner`, `local first`, `side panel`

@@ -8,7 +8,14 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import type { LicenseState, VaultSettings } from '../types/vault';
+import { useI18n } from '../lib/i18n';
+import type { LanguagePref, LicenseState, VaultSettings } from '../types/vault';
+
+type BooleanSettingKey =
+  | 'ignorePinnedOnSave'
+  | 'dedupeOnSave'
+  | 'autoSnapshotEnabled'
+  | 'showBadgeCount';
 
 interface SettingsModalProps {
   open: boolean;
@@ -29,9 +36,11 @@ export function SettingsModal({
   onExport,
   onOpenPro,
 }: SettingsModalProps) {
+  const { t } = useI18n();
+
   if (!open) return null;
 
-  const toggle = (key: keyof VaultSettings) => {
+  const toggle = (key: BooleanSettingKey) => {
     onUpdateSettings({
       ...settings,
       [key]: !settings[key],
@@ -39,8 +48,14 @@ export function SettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-zinc-800 bg-[#0d0d10] shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-zinc-800 bg-[#0d0d10] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -49,10 +64,10 @@ export function SettingsModal({
             </div>
             <div>
               <h2 className="text-base font-semibold text-zinc-100">
-                Preferences &amp; Data Export
+                {t('settingsModalTitle')}
               </h2>
               <p className="text-xs text-zinc-400">
-                Your data lives 100% locally in your browser — export anytime with zero lock-in
+                {t('settingsModalSubtitle')}
               </p>
             </div>
           </div>
@@ -69,16 +84,41 @@ export function SettingsModal({
           {/* Toggles */}
           <div className="space-y-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-              Behavior &amp; Safety
+              {t('behaviorSafetyHeader')}
             </h3>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5">
+              <div>
+                <div className="text-xs font-medium text-zinc-200">
+                  {t('languageSettingTitle')}
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                  {t('languageSettingDesc')}
+                </div>
+              </div>
+              <select
+                value={settings.language ?? 'auto'}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    language: e.target.value as LanguagePref,
+                  })
+                }
+                className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none"
+              >
+                <option value="auto">{t('languageAuto')}</option>
+                <option value="zh">{t('languageZh')}</option>
+                <option value="en">{t('languageEn')}</option>
+              </select>
+            </div>
 
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5">
               <div>
                 <div className="text-xs font-medium text-zinc-200">
-                  Ignore pinned tabs when saving window
+                  {t('ignorePinnedTitle')}
                 </div>
                 <div className="text-[11px] text-zinc-500">
-                  Keep Gmail, Calendar, or Slack pinned open during &ldquo;Save &amp; Close&rdquo;
+                  {t('ignorePinnedDesc')}
                 </div>
               </div>
               <input
@@ -92,10 +132,10 @@ export function SettingsModal({
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5">
               <div>
                 <div className="text-xs font-medium text-zinc-200">
-                  Auto-deduplicate URLs on save
+                  {t('dedupeOnSaveTitle')}
                 </div>
                 <div className="text-[11px] text-zinc-500">
-                  Automatically collapse identical URLs into a single clean item
+                  {t('dedupeOnSaveDesc')}
                 </div>
               </div>
               <input
@@ -109,10 +149,10 @@ export function SettingsModal({
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5">
               <div>
                 <div className="text-xs font-medium text-zinc-200">
-                  Show open tab count badge on toolbar icon
+                  {t('showBadgeTitle')}
                 </div>
                 <div className="text-[11px] text-zinc-500">
-                  Displays live count of active tabs in your current window
+                  {t('showBadgeDesc')}
                 </div>
               </div>
               <input
@@ -126,10 +166,10 @@ export function SettingsModal({
             <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5">
               <div>
                 <div className="text-xs font-medium text-zinc-200">
-                  Automatic crash-recovery snapshots
+                  {t('autoSnapshotTitle')}
                 </div>
                 <div className="text-[11px] text-zinc-500">
-                  Quietly backs up open windows in local storage every {settings.snapshotIntervalMin} minutes
+                  {t('autoSnapshotDesc', { min: settings.snapshotIntervalMin })}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -143,10 +183,10 @@ export function SettingsModal({
                   }
                   className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200"
                 >
-                  <option value={10}>10 min</option>
-                  <option value={15}>15 min</option>
-                  <option value={30}>30 min</option>
-                  <option value={60}>60 min</option>
+                  <option value={10}>{t('minutesUnit', { min: 10 })}</option>
+                  <option value={15}>{t('minutesUnit', { min: 15 })}</option>
+                  <option value={30}>{t('minutesUnit', { min: 30 })}</option>
+                  <option value={60}>{t('minutesUnit', { min: 60 })}</option>
                 </select>
                 <input
                   type="checkbox"
@@ -162,14 +202,14 @@ export function SettingsModal({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                Export &amp; Local Backup
+                {t('exportHeader')}
               </h3>
               {!license.isPro && (
                 <button
                   onClick={onOpenPro}
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200"
                 >
-                  <Crown className="h-3 w-3" /> Unlock all formats ($15)
+                  <Crown className="h-3 w-3" /> {t('unlockAllFormats')}
                 </button>
               )}
             </div>
@@ -182,10 +222,10 @@ export function SettingsModal({
                 <FileJson className="h-4 w-4 text-emerald-400" />
                 <div>
                   <div className="text-xs font-semibold text-zinc-100">
-                    TabVault JSON
+                    {t('exportJsonTitle')}
                   </div>
                   <div className="text-[10px] text-zinc-500">
-                    Full lossless backup (Free)
+                    {t('exportJsonDesc')}
                   </div>
                 </div>
               </button>
@@ -198,10 +238,10 @@ export function SettingsModal({
                   <FileText className="h-4 w-4 text-cyan-400" />
                   <div>
                     <div className="text-xs font-semibold text-zinc-100">
-                      Markdown (.md)
+                      {t('exportMdTitle')}
                     </div>
                     <div className="text-[10px] text-zinc-500">
-                      Obsidian &amp; Notion ready
+                      {t('exportMdDesc')}
                     </div>
                   </div>
                 </div>
@@ -216,10 +256,10 @@ export function SettingsModal({
                   <FileCode2 className="h-4 w-4 text-indigo-400" />
                   <div>
                     <div className="text-xs font-semibold text-zinc-100">
-                      Bookmarks HTML
+                      {t('exportHtmlTitle')}
                     </div>
                     <div className="text-[10px] text-zinc-500">
-                      Chrome / Edge compatible
+                      {t('exportHtmlDesc')}
                     </div>
                   </div>
                 </div>
@@ -234,10 +274,10 @@ export function SettingsModal({
                   <Download className="h-4 w-4 text-amber-400" />
                   <div>
                     <div className="text-xs font-semibold text-zinc-100">
-                      OneTab Text (.txt)
+                      {t('exportOneTabTitle')}
                     </div>
                     <div className="text-[10px] text-zinc-500">
-                      Universal URL | Title list
+                      {t('exportOneTabDesc')}
                     </div>
                   </div>
                 </div>
@@ -249,12 +289,12 @@ export function SettingsModal({
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-zinc-800 bg-zinc-950/70 px-5 py-3 text-[11px] text-zinc-500">
-          <span>TabVault v1.0.0 · Local-First Vault Series</span>
+          <span>{t('settingsFooterVersion')}</span>
           <button
             onClick={onClose}
             className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
           >
-            Done
+            {t('done')}
           </button>
         </div>
       </div>

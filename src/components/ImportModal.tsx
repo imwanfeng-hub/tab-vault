@@ -7,6 +7,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 import type { WorkspaceSpace } from '../types/vault';
 
 interface ImportModalProps {
@@ -56,6 +57,7 @@ export function ImportModal({
   onClose,
   onImport,
 }: ImportModalProps) {
+  const { t } = useI18n();
   const [rawText, setRawText] = useState('');
   const [targetSpaceId, setTargetSpaceId] = useState(
     activeSpaceId === 'all' ? spaces[0]?.id || '' : activeSpaceId
@@ -83,7 +85,7 @@ export function ImportModal({
       const text = await file.text();
       setRawText(text);
     } catch {
-      setError('Failed to read selected file.');
+      setError(t('importReadFileError'));
     }
   };
 
@@ -94,7 +96,7 @@ export function ImportModal({
       setRawText('');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import failed.');
+      setError(err instanceof Error ? err.message : t('importGenericError'));
     }
   };
 
@@ -115,10 +117,10 @@ export function ImportModal({
             </div>
             <div>
               <h2 className="text-base font-semibold text-zinc-100">
-                1-Click Migration &amp; Import
+                {t('importModalTitle')}
               </h2>
               <p className="text-xs text-zinc-400">
-                Escape subscription lock-in — auto-detects Toby, OneTab, Chrome Bookmarks &amp; TabVault JSON
+                {t('importModalSubtitle')}
               </p>
             </div>
           </div>
@@ -136,26 +138,26 @@ export function ImportModal({
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
-                <FileJson className="h-3.5 w-3.5" /> Toby JSON
+                <FileJson className="h-3.5 w-3.5" /> {t('importTobyTitle')}
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
-                Toby → Account → Export JSON
+                {t('importTobyDesc')}
               </p>
             </div>
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
-                <FileText className="h-3.5 w-3.5" /> OneTab Text
+                <FileText className="h-3.5 w-3.5" /> {t('importOneTabTitle')}
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
-                OneTab → Export / Import URLs
+                {t('importOneTabDesc')}
               </p>
             </div>
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
-                <FileCode2 className="h-3.5 w-3.5" /> Bookmarks HTML
+                <FileCode2 className="h-3.5 w-3.5" /> {t('importBookmarksTitle')}
               </div>
               <p className="mt-1 text-[11px] text-zinc-500">
-                Chrome / Edge / Firefox export
+                {t('importBookmarksDesc')}
               </p>
             </div>
           </div>
@@ -164,7 +166,7 @@ export function ImportModal({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <label className="text-xs font-medium text-zinc-400">
-                Import into Space:
+                {t('importIntoSpace')}
               </label>
               <select
                 value={targetSpaceId}
@@ -193,7 +195,7 @@ export function ImportModal({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-100 transition hover:bg-zinc-700"
               >
                 <Upload className="h-3.5 w-3.5 text-emerald-400" />
-                Choose File (.json / .txt / .html)
+                {t('chooseFileBtn')}
               </button>
             </div>
           </div>
@@ -202,7 +204,7 @@ export function ImportModal({
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs text-zinc-400">
-                Or paste exported content directly:
+                {t('orPasteDirect')}
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -213,7 +215,7 @@ export function ImportModal({
                   }}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 hover:text-emerald-300"
                 >
-                  <Sparkles className="h-3 w-3" /> Try Toby Sample
+                  <Sparkles className="h-3 w-3" /> {t('tryTobySample')}
                 </button>
                 <span className="text-zinc-700">·</span>
                 <button
@@ -224,7 +226,7 @@ export function ImportModal({
                   }}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-400 hover:text-cyan-300"
                 >
-                  <Sparkles className="h-3 w-3" /> Try OneTab Sample
+                  <Sparkles className="h-3 w-3" /> {t('tryOneTabSample')}
                 </button>
               </div>
             </div>
@@ -235,7 +237,7 @@ export function ImportModal({
                 setRawText(e.target.value);
                 setError('');
               }}
-              placeholder='Paste Toby JSON ({ "lists": [...] }), OneTab URLs (https://... | Title), Chrome bookmarks.html, or TabVault backup JSON...'
+              placeholder={t('importTextareaPlaceholder')}
               className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
             />
           </div>
@@ -250,14 +252,14 @@ export function ImportModal({
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-zinc-800 bg-zinc-950/70 px-5 py-3.5">
           <span className="text-[11px] text-zinc-500">
-            100% free &amp; parsed locally in your browser — nothing leaves your device.
+            {t('importFooterPrivacy')}
           </span>
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
               className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               onClick={handleSubmit}
@@ -265,7 +267,7 @@ export function ImportModal({
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Upload className="h-3.5 w-3.5" />
-              Import Into Vault
+              {t('importSubmitBtn')}
             </button>
           </div>
         </div>

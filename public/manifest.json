@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "TabVault — Local Tab Manager & Toby/OneTab Alternative",
+  "name": "TabVault — Local Tab & Session Manager",
   "short_name": "TabVault",
-  "version": "1.0.0",
-  "description": "Local-first tab workspaces, crash-proof snapshots, Cmd+K search & 1-click Toby/OneTab import. No new-tab hijack or account.",
+  "version": "1.0.1",
+  "description": "Local-first tab workspace & session manager with crash-recovery snapshots, Ctrl+K search, duplicate cleaner, and local backup.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

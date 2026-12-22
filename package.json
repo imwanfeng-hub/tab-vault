@@ -1,6 +1,6 @@
 {
   "name": "tab-vault",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "TabVault — Local-First Tab Manager, Workspace Organizer & Crash Recovery (Chrome & Edge MV3)",
   "type": "module",

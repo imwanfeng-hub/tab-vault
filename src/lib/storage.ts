@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: VaultSettings = {
   ignorePinnedOnSave: true,
   dedupeOnSave: true,
   themeAccent: 'emerald',
+  language: 'auto',
 };
 
 export const DEFAULT_LICENSE_STATE: LicenseState = {

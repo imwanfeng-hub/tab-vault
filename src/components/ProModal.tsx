@@ -16,6 +16,7 @@ import {
   IS_DEMO_KEY_ENABLED,
   maskLicenseKey,
 } from '../lib/license';
+import { useI18n, type TranslationKey } from '../lib/i18n';
 import type { LicenseState } from '../types/vault';
 
 interface ProModalProps {
@@ -25,12 +26,12 @@ interface ProModalProps {
   onLicenseChange: (next: LicenseState, message: string) => void;
 }
 
-const PRO_PERKS = [
-  'Unlimited Spaces & Collections (no 3-Space cap)',
-  'Full 20-point Crash-Recovery Time Machine snapshots',
-  '1-Click Duplicate Tab Cleaner across open windows',
-  'Export to Markdown (Obsidian/Notion), Bookmarks HTML & OneTab',
-  '100% Local-First · Pay once, use forever — zero monthly subscription',
+const PRO_PERK_KEYS: readonly TranslationKey[] = [
+  'proPerk1',
+  'proPerk2',
+  'proPerk3',
+  'proPerk4',
+  'proPerk5',
 ];
 
 export function ProModal({
@@ -39,6 +40,7 @@ export function ProModal({
   onClose,
   onLicenseChange,
 }: ProModalProps) {
+  const { t } = useI18n();
   const [keyInput, setKeyInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
@@ -91,7 +93,7 @@ export function ProModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Pro modal"
+            aria-label={t('closeProModalAria')}
             className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800/80 hover:text-zinc-100"
           >
             <X className="h-4 w-4" />
@@ -99,7 +101,7 @@ export function ProModal({
 
           <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
             <Crown className="h-3.5 w-3.5" />
-            Anti-Subscription Lifetime License
+            {t('proBannerPill')}
           </div>
 
           <div className="mt-3 flex items-baseline gap-2.5">
@@ -107,26 +109,26 @@ export function ProModal({
               ${CREEM_CONFIG.priceUsd}
             </span>
             <span className="text-sm font-medium text-emerald-300">
-              one-time payment
+              {t('proOneTimePayment')}
             </span>
             <span className="text-xs text-zinc-500 line-through">
-              $72+/yr elsewhere
+              {t('proComparePrice')}
             </span>
           </div>
           <p className="mt-1 text-xs text-zinc-400">
-            Escape Toby &amp; Workona recurring fees. Unlock everything locally forever.
+            {t('proBannerSub')}
           </p>
         </div>
 
         {/* Body */}
         <div className="space-y-4 p-6">
           <ul className="space-y-2.5">
-            {PRO_PERKS.map((perk) => (
-              <li key={perk} className="flex items-start gap-2.5 text-xs text-zinc-200">
+            {PRO_PERK_KEYS.map((perkKey) => (
+              <li key={perkKey} className="flex items-start gap-2.5 text-xs text-zinc-200">
                 <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </span>
-                <span>{perk}</span>
+                <span>{t(perkKey)}</span>
               </li>
             ))}
           </ul>
@@ -136,7 +138,7 @@ export function ProModal({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
                   <ShieldCheck className="h-4 w-4" />
-                  TabVault Pro Lifetime Active
+                  {t('proActiveBannerTitle')}
                 </div>
                 <button
                   type="button"
@@ -144,11 +146,14 @@ export function ProModal({
                   onClick={handleDeactivate}
                   className="text-[11px] font-medium text-zinc-400 underline hover:text-zinc-200 disabled:opacity-50"
                 >
-                  {deactivating ? 'Releasing...' : 'Deactivate / Reset'}
+                  {deactivating ? t('proReleasing') : t('proDeactivateBtn')}
                 </button>
               </div>
               <p className="mt-1 font-mono text-[11px] text-emerald-200/80">
-                Key: {maskLicenseKey(license.licenseKey)} ({license.provider})
+                {t('proKeyLine', {
+                  key: maskLicenseKey(license.licenseKey),
+                  provider: license.provider,
+                })}
               </p>
             </div>
           ) : (
@@ -160,7 +165,7 @@ export function ProModal({
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400"
               >
                 <Sparkles className="h-4 w-4" />
-                Get Lifetime License (${CREEM_CONFIG.priceUsd}) via Creem
+                {t('proGetLifetimeCta', { price: CREEM_CONFIG.priceUsd })}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
 
@@ -168,7 +173,7 @@ export function ProModal({
                 <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-300">
                   <span className="inline-flex items-center gap-1.5">
                     <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
-                    Already have a License Key?
+                    {t('proAlreadyHaveKey')}
                   </span>
                   {IS_DEMO_KEY_ENABLED && (
                     <button
@@ -176,7 +181,7 @@ export function ProModal({
                       onClick={() => setKeyInput(DEMO_PRO_LICENSE_KEY)}
                       className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
                     >
-                      Test Key: {DEMO_PRO_LICENSE_KEY}
+                      {t('proTestKeyBtn', { key: DEMO_PRO_LICENSE_KEY })}
                     </button>
                   )}
                 </label>
@@ -191,8 +196,8 @@ export function ProModal({
                     }}
                     placeholder={
                       IS_DEMO_KEY_ENABLED
-                        ? `Enter license key (e.g. ${DEMO_PRO_LICENSE_KEY})`
-                        : 'Paste your Creem license key'
+                        ? t('proKeyPlaceholderDemo', { key: DEMO_PRO_LICENSE_KEY })
+                        : t('proKeyPlaceholderProd')
                     }
                     className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500/60 focus:outline-none"
                   />
@@ -202,7 +207,7 @@ export function ProModal({
                     onClick={() => handleActivate()}
                     className="rounded-lg bg-zinc-800 px-4 py-2 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-40"
                   >
-                    {loading ? 'Checking...' : 'Activate'}
+                    {loading ? t('proChecking') : t('proActivateBtn')}
                   </button>
                 </div>
               </div>

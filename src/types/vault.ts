@@ -59,6 +59,9 @@ export interface SessionSnapshot {
   tabs: Array<SavedTab & { windowIndex?: number }>;
 }
 
+export type LanguagePref = 'auto' | 'en' | 'zh';
+export type Locale = 'en' | 'zh';
+
 export interface VaultSettings {
   autoSnapshotEnabled: boolean;
   snapshotIntervalMin: number;
@@ -66,6 +69,7 @@ export interface VaultSettings {
   ignorePinnedOnSave: boolean;
   dedupeOnSave: boolean;
   themeAccent: 'emerald' | 'indigo' | 'cyan';
+  language: LanguagePref;
 }
 
 export interface LicenseState {
